@@ -1,0 +1,48 @@
+name: 每日热点话题研究
+
+on:
+  schedule:
+    # 每天北京时间早上8点运行（UTC时间0点）
+    - cron: '0 0 * * *'
+  workflow_dispatch:  # 支持手动触发
+
+jobs:
+  fetch-and-send:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 拉取代码
+        uses: actions/checkout@v4
+
+      - name: 设置Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 写入配置文件
+        run: |
+          cat > config.ini << 'CONF'
+          [email]
+          smtp_server = smtp.qq.com
+          smtp_port = 465
+          sender_email = ${{ secrets.EMAIL_SENDER }}
+          sender_password = ${{ secrets.EMAIL_PASSWORD }}
+          receiver_email = ${{ secrets.EMAIL_RECEIVER }}
+
+          [keywords]
+          healing_keywords = 情绪,疗愈,心理,焦虑,抑郁,压力,内耗,自愈,正念,冥想,治愈,emo,崩溃,解压,放松,心态,自洽,精神内耗,情感,共情,安全感,幸福感,孤独,失眠,减压,能量,身心,灵魂,温暖,拥抱,释放,允许,接纳,疗愈系,心灵,成长,蜕变,觉醒
+
+          [settings]
+          top_n = 5
+          CONF
+
+      - name: 获取热点并发送邮件
+        run: python daily_hot_topics.py
+
+      - name: 保存历史数据
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add topic_history.json || true
+          git diff --staged --quiet || git commit -m "更新历史数据 $(date +%Y-%m-%d)"
+          git push || true

@@ -1,0 +1,8 @@
+config.ini
+*.log
+__pycache__/
+*.pyc
+*.tmp
+fix_task.ps1
+run.bat
+install_scheduled_task.bat
